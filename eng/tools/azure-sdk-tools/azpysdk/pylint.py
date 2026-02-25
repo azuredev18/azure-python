@@ -53,6 +53,7 @@ class pylint(Check):
             package_name = parsed.name
             executable, staging_directory = self.get_executable(args.isolate, args.command, sys.executable, package_dir)
             logger.info(f"Processing {package_name} for pylint check")
+            package_failed = False
 
             # install dependencies
             self.install_dev_reqs(executable, args, package_dir)
@@ -84,7 +85,7 @@ class pylint(Check):
             # install pylint
             try:
                 if args.next:
-                    # use latest version of pylint
+                    # use latest version of pylint; PyGithub is needed for vnext issue management
                     install_into_venv(executable, ["pylint", f"PyGithub=={PYGITHUB_VERSION}"], package_dir)
                 else:
                     install_into_venv(executable, [f"pylint=={PYLINT_VERSION}"], package_dir)
@@ -139,6 +140,7 @@ class pylint(Check):
                     )
                 )
                 results.append(e.returncode)
+                package_failed = True
 
             # Run pylint on tests and samples with appropriate pylintrc if they exist and next pylint is being used
             if args.next:
@@ -178,6 +180,7 @@ class pylint(Check):
                             )
                         )
                         results.append(e.returncode)
+                        package_failed = True
 
                 # Run samples with samples_pylintrc
                 if os.path.exists(samples_dir):
@@ -212,15 +215,30 @@ class pylint(Check):
                             )
                         )
                         results.append(e.returncode)
+                        package_failed = True
 
-            if args.next and in_ci() and any(result > 0 for result in results):
-                from gh_tools.vnext_issue_creator import create_vnext_issue
+            if args.next and in_ci() and package_failed:
+                try:
+                    check_call(
+                        [
+                            executable,
+                            "-c",
+                            f"from gh_tools.vnext_issue_creator import create_vnext_issue; create_vnext_issue('{package_dir}', 'pylint')",
+                        ]
+                    )
+                except CalledProcessError as e:
+                    logger.warning(f"Failed to create vnext issue for {package_name}: {e}")
 
-                create_vnext_issue(package_dir, "pylint")
-
-            if args.next and in_ci():
-                from gh_tools.vnext_issue_creator import close_vnext_issue
-
-                close_vnext_issue(package_name, "pylint")
+            if args.next and in_ci() and not package_failed:
+                try:
+                    check_call(
+                        [
+                            executable,
+                            "-c",
+                            f"from gh_tools.vnext_issue_creator import close_vnext_issue; close_vnext_issue('{package_name}', 'pylint')",
+                        ]
+                    )
+                except CalledProcessError as e:
+                    logger.warning(f"Failed to close vnext issue for {package_name}: {e}")
 
         return max(results) if results else 0

@@ -291,25 +291,30 @@ class sphinx(Check):
             # run apidoc
             output_dir = os.path.join(staging_directory, f"{UNZIPPPED_DIR_NAME}/{DOCGEN_DIR_NAME}")
             if is_mgmt_package(package_name):
-                results.append(self.mgmt_apidoc(output_dir, package_dir, executable))
+                apidoc_result = self.mgmt_apidoc(output_dir, package_dir, executable)
             else:
-                results.append(self.sphinx_apidoc(staging_directory, parsed.namespace, executable))
+                apidoc_result = self.sphinx_apidoc(staging_directory, parsed.namespace, executable)
+            results.append(apidoc_result)
 
             # build
             # Only data-plane libraries run strict sphinx at the moment
             fail_on_warning = not is_mgmt_package(package_name)
-            results.append(
-                # doc_folder = source
-                # site_folder  = output
-                self.sphinx_build(package_dir, doc_folder, site_folder, fail_on_warning, executable)
-            )
+            build_result = self.sphinx_build(package_dir, doc_folder, site_folder, fail_on_warning, executable)
+            results.append(build_result)
 
             if in_ci() or args.in_ci:
                 move_output_and_compress(site_folder, package_dir, package_name)
-                if in_analyze_weekly():
-                    from gh_tools.vnext_issue_creator import close_vnext_issue
-
-                    close_vnext_issue(package_name, "sphinx")
+                if in_analyze_weekly() and apidoc_result == 0 and build_result == 0:
+                    try:
+                        check_call(
+                            [
+                                executable,
+                                "-c",
+                                f"from gh_tools.vnext_issue_creator import close_vnext_issue; close_vnext_issue('{package_name}', 'sphinx')",
+                            ]
+                        )
+                    except CalledProcessError as e:
+                        logger.warning(f"Failed to close vnext issue for {package_name}: {e}")
 
         return max(results) if results else 0
 
@@ -340,9 +345,16 @@ class sphinx(Check):
         except CalledProcessError as e:
             logger.error("sphinx-build failed for path {} exited with error {}".format(target_dir, e.returncode))
             if in_analyze_weekly():
-                from gh_tools.vnext_issue_creator import create_vnext_issue
-
-                create_vnext_issue(package_dir, "sphinx")
+                try:
+                    check_call(
+                        [
+                            executable,
+                            "-c",
+                            f"from gh_tools.vnext_issue_creator import create_vnext_issue; create_vnext_issue('{package_dir}', 'sphinx')",
+                        ]
+                    )
+                except CalledProcessError as issue_error:
+                    logger.warning(f"Failed to create vnext issue: {issue_error}")
             return 1
         return 0
 
