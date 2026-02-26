@@ -17,8 +17,8 @@ from azure.core.polling import AsyncPollingMethod, AsyncLROPoller
 from azure.core.tracing.decorator_async import distributed_trace_async
 
 from ._operations import JSON
-from ._operations import LoadTestAdministrationClientOperationsMixin as GeneratedAdministrationClientOperations
-from ._operations import LoadTestRunClientOperationsMixin as GeneratedRunClientOperations
+from ._operations import _LoadTestAdministrationClientOperationsMixin as GeneratedAdministrationClientOperations
+from ._operations import _LoadTestRunClientOperationsMixin as GeneratedRunClientOperations
 
 from ... import models as _models
 
@@ -214,7 +214,7 @@ class LoadTestAdministrationClientOperationsMixin(GeneratedAdministrationClientO
         polling_interval = kwargs.pop("_polling_interval", None)
         if polling_interval is None:
             polling_interval = 5
-        upload_test_file_operation = await super()._begin_upload_test_file(
+        upload_test_file_operation = await super().begin_upload_test_file(
             test_id=test_id, file_name=file_name, body=body, file_type=file_type, **kwargs
         )
 
@@ -366,7 +366,7 @@ class LoadTestRunClientOperationsMixin(GeneratedRunClientOperations):
         if polling_interval is None:
             polling_interval = 5
 
-        create_or_update_test_run_operation = await super()._begin_test_run(
+        create_or_update_test_run_operation = await super().begin_test_run(
             test_run_id, body, old_test_run_id=old_test_run_id, **kwargs
         )
 
