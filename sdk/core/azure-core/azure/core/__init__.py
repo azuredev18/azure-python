@@ -34,10 +34,16 @@ from ._azure_clouds import AzureClouds
 from ._enum_meta import CaseInsensitiveEnumMeta
 from ._pipeline_client_async import AsyncPipelineClient
 
+# Streaming support
+from .streaming import Stream, ServerSentEvent, JSONLEvent
+
 __all__ = [
     "PipelineClient",
     "MatchConditions",
     "CaseInsensitiveEnumMeta",
     "AsyncPipelineClient",
     "AzureClouds",
+    "Stream",
+    "ServerSentEvent",
+    "JSONLEvent",
 ]
