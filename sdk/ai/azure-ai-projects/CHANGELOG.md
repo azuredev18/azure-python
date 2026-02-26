@@ -1,5 +1,23 @@
 # Release History
 
+## 2.0.0b5 (Unreleased)
+
+### Features Added
+
+* The input `items` argument in the methods `.beta.memory_stores.begin_update_memories()` and `.beta.memory_stores.search_memories`
+was change from type `Optional[List[dict[str, Any]]]` to `Optional[Union[str, ResponseInputParam]]`. The class `ResponseInputParam`
+can be imported using `from openai.types.responses import EasyInputMessageParam`. This is not a breaking change, since the caller
+can still pass in `List[dict[str, Any]`.
+
+### Breaking Changes
+
+* Class `CodeInterpreterContainerAuto` was renamed to `AutoCodeInterpreterToolParam`, and has a new
+optional property `network_policy` of type `ContainerNetworkPolicyParam`.
+
+### Bugs Fixed
+
+### Other Changes
+
 ## 2.0.0b4 (2026-02-24)
 
 This is the first release that uses the Generally Available (GA) version "v1" of the Foundry REST APIs.
